@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مِحْطَة الفَضَاء — Misi Bahasa Arab</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #05070f;
+    --panel: rgba(8, 15, 32, 0.78);
+    --line: rgba(0, 229, 255, 0.22);
+    --cyan: #00e5ff;
+    --violet: #9d6bff;
+    --text: #e8f4ff;
+    --dim: #7d93b2;
+    --ok: #39ff88;
+    --bad: #ff4d6d;
+  }
+
+  html, body { height: 100%; }
+
+  body {
+    background:
+      radial-gradient(ellipse 90% 60% at 50% -10%, #14224a 0%, transparent 60%),
+      radial-gradient(ellipse 70% 50% at 100% 110%, #2a1140 0%, transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", Tahoma, system-ui, sans-serif;
+    min-height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 14px;
+    overflow-x: hidden;
+  }
+
+  #stars {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 720px;
+  }
+
+  .frame {
+    position: relative;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 26px 26px 24px;
+    backdrop-filter: blur(10px);
+    box-shadow:
+      0 0 0 1px rgba(0, 229, 255, 0.05),
+      0 24px 70px rgba(0, 0, 0, 0.65),
+      inset 0 0 60px rgba(0, 229, 255, 0.035);
+  }
+
+  .frame::before,
+  .frame::after {
+    content: "";
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--cyan);
+    opacity: 0.55;
+  }
+  .frame::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
+  .frame::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 10.5px;
+    letter-spacing: 2.4px;
+    text-transform: uppercase;
+    color: var(--dim);
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(0, 229, 255, 0.1);
+  }
+
+  .topbar .live {
+    color: var(--cyan);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  #scoreChip {
+    color: var(--text);
+    border: 1px solid rgba(0, 229, 255, 0.3);
+    background: rgba(0, 229, 255, 0.07);
+    padding: 4px 10px;
+    border-radius: 2px;
+    letter-spacing: 1.8px;
+  }
+
+  .topstats {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  #highChip {
+    color: #ffd479;
+    border: 1px solid rgba(255, 212, 121, 0.32);
+    background: rgba(255, 212, 121, 0.07);
+    padding: 4px 10px;
+    border-radius: 2px;
+    letter-spacing: 1.8px;
+  }
+
+  #highChip.beat {
+    animation: goldflash 0.7s ease;
+  }
+
+  @keyframes goldflash {
+    0%, 100% { box-shadow: none; }
+    40% { box-shadow: 0 0 22px rgba(255, 212, 121, 0.75); }
+  }
+
+  .record {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 11px;
+    letter-spacing: 2.4px;
+    text-transform: uppercase;
+    color: #ffd479;
+    margin-top: 10px;
+  }
+
+  .record .new {
+    display: inline-block;
+    color: var(--bg);
+    background: #ffd479;
+    padding: 3px 9px;
+    border-radius: 2px;
+    font-weight: 700;
+    margin-left: 8px;
+    animation: goldflash 1.2s ease infinite;
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 8px var(--ok);
+    animation: pulse 1.8s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.35; transform: scale(0.75); }
+  }
+
+  .gauge {
+    margin: 16px 0 20px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--dim);
+  }
+
+  .gauge-head {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 7px;
+  }
+
+  .bar {
+    height: 5px;
+    background: rgba(0, 229, 255, 0.09);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--violet), var(--cyan));
+    box-shadow: 0 0 14px rgba(0, 229, 255, 0.7);
+    transition: width 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .transmission {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 9.5px;
+    letter-spacing: 2.6px;
+    text-transform: uppercase;
+    color: var(--violet);
+    margin-bottom: 12px;
+    opacity: 0.85;
+  }
+
+  .arabic {
+    direction: rtl;
+    text-align: center;
+    font-family: "Amiri", "Scheherazade New", "Traditional Arabic", "Arabic Typesetting", Tahoma, serif;
+    font-size: clamp(27px, 5.4vw, 40px);
+    line-height: 1.95;
+    color: var(--text);
+    text-shadow: 0 0 26px rgba(0, 229, 255, 0.16);
+    padding: 6px 0 2px;
+  }
+
+  .target {
+    color: var(--cyan);
+    border-bottom: 2px dashed rgba(0, 229, 255, 0.65);
+    padding-bottom: 1px;
+    text-shadow: 0 0 18px rgba(0, 229, 255, 0.55);
+  }
+
+  .translit {
+    text-align: center;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 11.5px;
+    letter-spacing: 1.4px;
+    color: #a8bdd8;
+    margin-top: 8px;
+    font-style: italic;
+  }
+
+  .prompt {
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--dim);
+    letter-spacing: 0.6px;
+    margin: 18px 0 16px;
+  }
+
+  .options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  @media (max-width: 560px) {
+    .options { grid-template-columns: 1fr; }
+    .frame { padding: 20px 16px 18px; }
+  }
+
+  .opt {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    text-align: left;
+    background: rgba(12, 22, 44, 0.85);
+    border: 1px solid rgba(0, 229, 255, 0.16);
+    border-radius: 3px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    padding: 13px 14px;
+    cursor: pointer;
+    transition: border-color 0.16s, background 0.16s, transform 0.12s, box-shadow 0.16s;
+  }
+
+  .opt:hover:not(:disabled) {
+    border-color: rgba(0, 229, 255, 0.65);
+    background: rgba(0, 229, 255, 0.08);
+    box-shadow: 0 0 20px rgba(0, 229, 255, 0.16);
+  }
+
+  .opt:active:not(:disabled) { transform: scale(0.985); }
+  .opt:disabled { cursor: default; }
+
+  .key {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(0, 229, 255, 0.3);
+    border-radius: 2px;
+    font-family: Consolas, monospace;
+    font-size: 10.5px;
+    color: var(--cyan);
+    background: rgba(0, 229, 255, 0.06);
+  }
+
+  .opt.correct {
+    border-color: var(--ok);
+    background: rgba(57, 255, 136, 0.1);
+    box-shadow: 0 0 24px rgba(57, 255, 136, 0.2);
+  }
+  .opt.correct .key { border-color: var(--ok); color: var(--ok); background: rgba(57, 255, 136, 0.12); }
+
+  .opt.wrong {
+    border-color: var(--bad);
+    background: rgba(255, 77, 109, 0.1);
+  }
+  .opt.wrong .key { border-color: var(--bad); color: var(--bad); background: rgba(255, 77, 109, 0.12); }
+
+  .next.rewind {
+    border-color: rgba(255, 77, 109, 0.6);
+    color: #ff8fa3;
+    background: linear-gradient(90deg, rgba(255, 77, 109, 0.18), rgba(157, 107, 255, 0.18));
+  }
+  .next.rewind:hover {
+    box-shadow: 0 0 24px rgba(255, 77, 109, 0.3);
+    background: rgba(255, 77, 109, 0.16);
+  }
+
+  .feedback {
+    min-height: 46px;
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .verdict {
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+  .verdict b {
+    font-family: "Amiri", "Traditional Arabic", Tahoma, serif;
+    font-size: 20px;
+    display: block;
+    margin-bottom: 2px;
+  }
+  .verdict.ok b { color: var(--ok); }
+  .verdict.bad b { color: var(--bad); }
+  .verdict.ok span { color: #9fe8bf; }
+  .verdict.bad span { color: #ffa8b8; }
+
+  .next {
+    background: linear-gradient(90deg, rgba(157, 107, 255, 0.25), rgba(0, 229, 255, 0.25));
+    border: 1px solid rgba(0, 229, 255, 0.5);
+    color: var(--cyan);
+    font-family: Consolas, monospace;
+    font-size: 11.5px;
+    letter-spacing: 2.2px;
+    text-transform: uppercase;
+    padding: 11px 20px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: box-shadow 0.16s, background 0.16s;
+    visibility: hidden;
+    opacity: 0;
+  }
+  .next.on { visibility: visible; opacity: 1; }
+  .next:hover { box-shadow: 0 0 24px rgba(0, 229, 255, 0.35); background: rgba(0, 229, 255, 0.16); }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .end {
+    text-align: center;
+    padding: 12px 0 6px;
+  }
+
+  .end .rank-ar {
+    direction: rtl;
+    font-family: "Amiri", "Traditional Arabic", Tahoma, serif;
+    font-size: clamp(30px, 6vw, 44px);
+    color: var(--cyan);
+    text-shadow: 0 0 30px rgba(0, 229, 255, 0.45);
+    line-height: 1.6;
+  }
+
+  .end .rank-id {
+    font-family: Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-top: 4px;
+  }
+
+  .end .score {
+    font-size: 46px;
+    font-weight: 200;
+    letter-spacing: -1px;
+    margin: 20px 0 2px;
+    color: var(--text);
+  }
+  .end .score small { font-size: 15px; color: var(--dim); letter-spacing: 1px; }
+
+  .end .note {
+    color: var(--dim);
+    font-size: 13px;
+    margin-top: 14px;
+    line-height: 1.6;
+  }
+
+  .restart {
+    margin-top: 24px;
+    background: transparent;
+    border: 1px solid rgba(0, 229, 255, 0.45);
+    color: var(--cyan);
+    font-family: Consolas, monospace;
+    font-size: 11.5px;
+    letter-spacing: 2.4px;
+    text-transform: uppercase;
+    padding: 12px 26px;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .restart:hover { background: rgba(0, 229, 255, 0.1); box-shadow: 0 0 24px rgba(0, 229, 255, 0.3); }
+
+  .shake { animation: shake 0.34s ease; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    22% { transform: translateX(-6px); }
+    55% { transform: translateX(5px); }
+    78% { transform: translateX(-3px); }
+  }
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+
+<div class="wrap">
+  <div class="frame">
+
+    <div class="topbar">
+      <span class="live"><span class="dot"></span> <span id="station">STASIUN · مِحْطَة الفَضَاء</span></span>
+      <span class="topstats">
+        <span id="highChip">REKOR 0</span>
+        <span id="scoreChip">SKOR 0</span>
+      </span>
+    </div>
+
+    <div class="screen active" id="gameScreen">
+      <div class="gauge">
+        <div class="gauge-head">
+          <span>TRANSMISI MASUK</span>
+          <span id="counter">01 / 15</span>
+        </div>
+        <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+      </div>
+
+      <div class="transmission" id="transmission">◈ SINYAL DARI: KOKPIT — 04</div>
+
+      <div class="arabic" id="arabic"></div>
+      <div class="translit" id="translit"></div>
+
+      <div class="prompt">Apa arti kata yang digarisbawahi?</div>
+
+      <div class="options" id="options"></div>
+
+      <div class="feedback">
+        <div class="verdict" id="verdict"></div>
+        <button class="next" id="nextBtn">Lanjut ▸</button>
+      </div>
+    </div>
+
+    <div class="screen end" id="endScreen">
+      <div class="rank-ar" id="rankAr"></div>
+      <div class="rank-id" id="rankId"></div>
+      <div class="score"><span id="finalScore">0</span></div>
+      <div class="record" id="recordLine"></div>
+      <div class="note" id="endNote"></div>
+      <button class="restart" id="restartBtn">Ulangi Misi ↺</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const QUESTIONS = [
+    {
+      ar: "الطيار يقود الطائرة",
+      target: "الطيار",
+      tr: "aṭ-ṭayyār yaqūdu aṭ-ṭā'irah",
+      correct: "Pilot (penerbang)",
+      wrong: ["Sopir", "Nahkoda", "Masinis"],
+      from: "KOKPIT — 04"
+    },
+    {
+      ar: "السائق يقود الحافلة",
+      target: "السائق",
+      tr: "as-sā'iq yaqūdu al-ḥāfilah",
+      correct: "Sopir / pengemudi",
+      wrong: ["Pilot", "Pelaut", "Masinis"],
+      from: "TERMINAL DARAT — 11"
+    },
+    {
+      ar: "القارب يبحر في البحر",
+      target: "القارب",
+      tr: "al-qārib yubḥiru fī al-baḥr",
+      correct: "Perahu",
+      wrong: ["Kereta api", "Pesawat", "Truk"],
+      from: "PELABUHAN — 07"
+    },
+    {
+      ar: "الدراجة الهوائية وسيلة نقل بسيطة",
+      target: "الدراجة",
+      tr: "ad-darrājah al-hawā'iyyah wasīlatu naql basīṭah",
+      correct: "Sepeda",
+      wrong: ["Sepeda motor", "Mobil", "Kapal"],
+      from: "JALUR KOTA — 02"
+    },
+    {
+      ar: "القطار يسير على السكة الحديدية",
+      target: "القطار",
+      tr: "al-qiṭār yasīru 'alā as-sikkah al-ḥadīdiyyah",
+      correct: "Kereta api",
+      wrong: ["Bus", "Truk", "Taksi"],
+      from: "REL TIMUR — 09"
+    },
+    {
+      ar: "الصاروخ ينطلق إلى الفضاء",
+      target: "الصاروخ",
+      tr: "aṣ-ṣārūkh yanṭaliqu ilā al-faḍā'",
+      correct: "Roket",
+      wrong: ["Helikopter", "Balon udara", "Kapal selam"],
+      from: "LANDASAN LUNCUR — 01"
+    },
+    {
+      ar: "السيارة لها أربع عجلات",
+      target: "السيارة",
+      tr: "as-sayyārah lahā arba' 'ajalāt",
+      correct: "Mobil",
+      wrong: ["Sepeda", "Bus", "Kapal"],
+      from: "GARASI — 03"
+    },
+    {
+      ar: "الطائرة تحلق في السماء",
+      target: "الطائرة",
+      tr: "aṭ-ṭā'irah tuḥalliq fī as-samā'",
+      correct: "Pesawat terbang",
+      wrong: ["Roket", "Perahu", "Sepeda motor"],
+      from: "MENARA KONTROL — 12"
+    },
+    {
+      ar: "القبطان يقود السفينة",
+      target: "السفينة",
+      tr: "al-qubṭān yaqūdu as-safīnah",
+      correct: "Kapal",
+      wrong: ["Pesawat", "Mobil", "Kereta"],
+      from: "PELABUHAN — 05"
+    },
+    {
+      ar: "الشاحنة تنقل البضائع",
+      target: "الشاحنة",
+      tr: "asy-syāḥinah tanqulu al-baḍā'i'",
+      correct: "Truk",
+      wrong: ["Taksi", "Sepeda", "Perahu"],
+      from: "GUDANG — 08"
+    },
+    {
+      ar: "المترو يسير تحت الأرض",
+      target: "المترو",
+      tr: "al-mitrū yasīru taḥta al-arḍ",
+      correct: "Kereta bawah tanah",
+      wrong: ["Bus kota", "Pesawat", "Kapal feri"],
+      from: "TEROWONGAN — 06"
+    },
+    {
+      ar: "رائد الفضاء يسافر إلى القمر",
+      target: "رائد الفضاء",
+      tr: "rā'id al-faḍā' yusāfiru ilā al-qamar",
+      correct: "Astronaut",
+      wrong: ["Pilot", "Pelaut", "Mekanik"],
+      from: "MODUL LUNAR — 01"
+    },
+    {
+      ar: "المحطة الفضائية تدور حول الأرض",
+      target: "المحطة الفضائية",
+      tr: "al-maḥaṭṭah al-faḍā'iyyah tadūru ḥawla al-arḍ",
+      correct: "Stasiun luar angkasa",
+      wrong: ["Bandara", "Pelabuhan", "Menara"],
+      from: "ORBIT BUMI — 00"
+    },
+    {
+      ar: "المروحية تحلق فوق المدينة",
+      target: "المروحية",
+      tr: "al-marwaḥiyyah tuḥalliq fawqa al-madīnah",
+      correct: "Helikopter",
+      wrong: ["Pesawat jet", "Balon udara", "Roket"],
+      from: "HELIPAD — 10"
+    },
+    {
+      ar: "الدراجة النارية سريعة",
+      target: "الدراجة النارية",
+      tr: "ad-darrājah an-nāriyyah sarī'ah",
+      correct: "Sepeda motor",
+      wrong: ["Sepeda", "Mobil", "Truk"],
+      from: "JALAN RAYA — 13"
+    }
+  ];
+
+  const TOTAL = QUESTIONS.length;
+  const LETTERS = ["A", "B", "C", "D"];
+
+  const el = {
+    arabic: document.getElementById("arabic"),
+    translit: document.getElementById("translit"),
+    options: document.getElementById("options"),
+    verdict: document.getElementById("verdict"),
+    nextBtn: document.getElementById("nextBtn"),
+    counter: document.getElementById("counter"),
+    barFill: document.getElementById("barFill"),
+    scoreChip: document.getElementById("scoreChip"),
+    transmission: document.getElementById("transmission"),
+    gameScreen: document.getElementById("gameScreen"),
+    endScreen: document.getElementById("endScreen"),
+    rankAr: document.getElementById("rankAr"),
+    rankId: document.getElementById("rankId"),
+    finalScore: document.getElementById("finalScore"),
+    recordLine: document.getElementById("recordLine"),
+    highChip: document.getElementById("highChip"),
+    endNote: document.getElementById("endNote"),
+    restartBtn: document.getElementById("restartBtn"),
+    station: document.getElementById("station")
+  };
+
+  const POINTS_RIGHT = 2;
+  const POINTS_WRONG = 0.5;
+  const MAX_SCORE = TOTAL * POINTS_RIGHT;
+  const STORE_KEY = "misiFada.highScore.v1";
+
+  function loadHigh() {
+    try {
+      const raw = window.localStorage.getItem(STORE_KEY);
+      const n = parseFloat(raw);
+      return isFinite(n) && n > 0 ? n : 0;
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  function saveHigh(n) {
+    try {
+      window.localStorage.setItem(STORE_KEY, String(n));
+    } catch (e) { /* storage may be blocked on file:// in some browsers */ }
+  }
+
+  let highScore = loadHigh();
+  let highAtStart = highScore;
+
+  let order = [];
+  let idx = 0;
+  let score = 0;
+  let locked = false;
+  let lastWrong = false;
+  let hadMiss = false;
+
+  function fmtScore(n) {
+    return (n % 1 === 0) ? String(n) : n.toFixed(1);
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = a[i];
+      a[i] = a[j];
+      a[j] = t;
+    }
+    return a;
+  }
+
+  let audioCtx = null;
+  function blip(freq, dur, type) {
+    try {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        audioCtx = new Ctx();
+      }
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.09, audioCtx.currentTime + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur + 0.02);
+    } catch (e) { /* audio is optional */ }
+  }
+
+  function start() {
+    order = shuffle(QUESTIONS.map(function (_, i) { return i; }));
+    idx = 0;
+    score = 0;
+    locked = false;
+    lastWrong = false;
+    hadMiss = false;
+    highAtStart = highScore;
+    el.gameScreen.classList.add("active");
+    el.endScreen.classList.remove("active");
+    el.scoreChip.textContent = "SKOR 0";
+    el.highChip.textContent = "REKOR " + fmtScore(highScore);
+    render();
+  }
+
+  function render() {
+    const q = QUESTIONS[order[idx]];
+    locked = false;
+    lastWrong = false;
+
+    el.counter.textContent = String(idx + 1).padStart(2, "0") + " / " + TOTAL;
+    el.barFill.style.width = (((idx + 1) / TOTAL) * 100) + "%";
+    el.transmission.textContent = "◈ SINYAL DARI: " + q.from;
+    el.verdict.className = "verdict";
+    el.verdict.innerHTML = "";
+    el.nextBtn.classList.remove("on", "rewind");
+    el.nextBtn.textContent = "Lanjut ▸";
+    el.scoreChip.textContent = "SKOR " + fmtScore(score);
+    el.highChip.textContent = "REKOR " + fmtScore(highScore);
+
+    const parts = q.ar.split(q.target);
+    el.arabic.innerHTML =
+      (parts[0] || "") +
+      '<span class="target">' + q.target + "</span>" +
+      (parts[1] || "");
+    el.translit.textContent = q.tr;
+
+    const opts = shuffle([q.correct].concat(q.wrong));
+    el.options.innerHTML = "";
+    opts.forEach(function (text, i) {
+      const btn = document.createElement("button");
+      btn.className = "opt";
+      btn.type = "button";
+      btn.dataset.value = text;
+      btn.innerHTML = '<span class="key">' + LETTERS[i] + "</span><span>" + text + "</span>";
+      btn.addEventListener("click", function () { answer(btn, q); });
+      el.options.appendChild(btn);
+    });
+  }
+
+  function answer(btn, q) {
+    if (locked) return;
+    locked = true;
+
+    const chosen = btn.dataset.value;
+    const isRight = chosen === q.correct;
+    const all = Array.prototype.slice.call(el.options.children);
+
+    all.forEach(function (b) { b.disabled = true; });
+
+    if (isRight) {
+      score += POINTS_RIGHT;
+      btn.classList.add("correct");
+      el.scoreChip.textContent = "SKOR " + fmtScore(score);
+      if (score > highScore) {
+        highScore = score;
+        saveHigh(highScore);
+        el.highChip.textContent = "REKOR " + fmtScore(highScore);
+        el.highChip.classList.remove("beat");
+        void el.highChip.offsetWidth;
+        el.highChip.classList.add("beat");
+      }
+      el.verdict.className = "verdict ok";
+      el.verdict.innerHTML =
+        "<b>أَحْسَنْت!</b><span>Benar — +" + POINTS_RIGHT + " poin.</span>";
+      el.nextBtn.classList.remove("rewind");
+      el.nextBtn.classList.add("on");
+      el.nextBtn.textContent = (idx + 1 < TOTAL) ? "Lanjut ▸" : "Selesai ▸";
+      blip(880, 0.13, "sine");
+      setTimeout(function () { blip(1320, 0.16, "sine"); }, 90);
+    } else {
+      score -= POINTS_WRONG;
+      lastWrong = true;
+      hadMiss = true;
+      btn.classList.add("wrong");
+      el.scoreChip.textContent = "SKOR " + fmtScore(score);
+      el.verdict.className = "verdict bad";
+      el.verdict.innerHTML =
+        "<b>حَاوِل مَرَّةً أُخْرَى</b><span>Salah — −" + POINTS_WRONG +
+        " poin. Misi kembali ke soal pertama.</span>";
+      el.arabic.classList.add("shake");
+      setTimeout(function () { el.arabic.classList.remove("shake"); }, 400);
+      el.nextBtn.classList.remove("on");
+      el.nextBtn.classList.add("on", "rewind");
+      el.nextBtn.textContent = "Ulangi dari Awal ⟲";
+      blip(200, 0.2, "square");
+    }
+  }
+
+  function next() {
+    if (!locked) return;
+    if (lastWrong) {
+      idx = 0;
+      render();
+      return;
+    }
+    if (idx + 1 < TOTAL) {
+      idx++;
+      render();
+    } else {
+      finish();
+    }
+  }
+
+  function finish() {
+    el.barFill.style.width = "100%";
+    el.gameScreen.classList.remove("active");
+    el.endScreen.classList.add("active");
+    el.finalScore.textContent = fmtScore(score);
+
+    let ar, id, note;
+    const pct = Math.max(0, score) / MAX_SCORE;
+    if (!hadMiss) {
+      ar = "قَائِد المُهِمَّة";
+      id = "Mission Commander";
+      note = "Sempurna. Semua 15 transmisi dijawab benar tanpa satu pun kesalahan.";
+    } else if (pct >= 0.8) {
+      ar = "مُهَنْدِس فَضَاء";
+      id = "Space Engineer";
+      note = "Sangat baik. Kosakata transportasi sudah terkunci.";
+    } else if (pct >= 0.6) {
+      ar = "رَائِد مُتَدَرِّب";
+      id = "Trainee Astronaut";
+      note = "Cukup. Ulangi misi untuk memperkuat kata yang masih goyah.";
+    } else {
+      ar = "طَالِب جَدِيد";
+      id = "Cadet";
+      note = "Baru mulai. Baca ulang kosakata transportasi, lalu jalankan misi lagi.";
+    }
+
+    const isRecord = score > 0 && score > highAtStart;
+    if (score > highScore) {
+      highScore = score;
+      saveHigh(highScore);
+    }
+    el.highChip.textContent = "REKOR " + fmtScore(highScore);
+
+    el.rankAr.textContent = ar;
+    el.rankId.textContent = id;
+    el.recordLine.innerHTML = isRecord
+      ? "REKOR TERTINGGI <b>" + fmtScore(highScore) + '</b><span class="new">REKOR BARU</span>'
+      : "REKOR TERTINGGI <b>" + fmtScore(highScore) + "</b>";
+    el.endNote.textContent = note + " (Skor akhir: " + fmtScore(score) + ")";
+    blip(660, 0.14, "sine");
+    setTimeout(function () { blip(990, 0.18, "sine"); }, 120);
+    setTimeout(function () { blip(1320, 0.24, "sine"); }, 260);
+  }
+
+  el.nextBtn.addEventListener("click", next);
+  el.restartBtn.addEventListener("click", start);
+
+  document.addEventListener("keydown", function (e) {
+    if (!el.gameScreen.classList.contains("active")) return;
+    if (e.key === "Enter" || e.key === " ") {
+      if (locked) { e.preventDefault(); next(); }
+      return;
+    }
+    const n = parseInt(e.key, 10);
+    if (n >= 1 && n <= 4) {
+      const btn = el.options.children[n - 1];
+      if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }
+    }
+  });
+
+  (function starfield() {
+    const canvas = document.getElementById("stars");
+    const ctx = canvas.getContext("2d");
+    let w = 0, h = 0, dpr = 1;
+    let stars = [];
+    let streak = null;
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = canvas.clientWidth;
+      h = canvas.clientHeight;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const count = Math.round((w * h) / 7000);
+      stars = [];
+      for (let i = 0; i < count; i++) {
+        stars.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: Math.random() * 1.25 + 0.25,
+          z: Math.random() * 0.75 + 0.25,
+          a: Math.random() * 0.6 + 0.25,
+          tw: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function frame(t) {
+      ctx.clearRect(0, 0, w, h);
+
+      for (let i = 0; i < stars.length; i++) {
+        const s = stars[i];
+        const twinkle = 0.62 + 0.38 * Math.sin(t / 900 + s.tw);
+        ctx.globalAlpha = s.a * twinkle;
+        ctx.fillStyle = s.z > 0.7 ? "#bfe9ff" : "#ffffff";
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        s.y += s.z * 0.055;
+        if (s.y > h + 2) { s.y = -2; s.x = Math.random() * w; }
+      }
+
+      if (!streak && Math.random() < 0.0035) {
+        streak = { x: Math.random() * w * 0.8, y: Math.random() * h * 0.4, life: 1 };
+      }
+      if (streak) {
+        ctx.globalAlpha = streak.life * 0.8;
+        const grad = ctx.createLinearGradient(streak.x, streak.y, streak.x + 110, streak.y + 42);
+        grad.addColorStop(0, "rgba(0,229,255,0.9)");
+        grad.addColorStop(1, "rgba(0,229,255,0)");
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(streak.x, streak.y);
+        ctx.lineTo(streak.x + 110, streak.y + 42);
+        ctx.stroke();
+        streak.x += 3.4;
+        streak.y += 1.3;
+        streak.life -= 0.016;
+        if (streak.life <= 0) streak = null;
+      }
+
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(frame);
+    }
+
+    resize();
+    window.addEventListener("resize", resize);
+    requestAnimationFrame(frame);
+  })();
+
+  start();
+})();
+</script>
+</body>
+</html>
